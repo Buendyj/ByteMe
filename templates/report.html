@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Informes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Informes PDF</h1>
+</div>
+
+<!-- Full report -->
+<div class="card border-0 mb-4">
+  <div class="card-header border-bottom border-secondary bg-transparent">
+    <h6 class="mb-0"><i class="bi bi-file-earmark-pdf me-1"></i> Informe Completo</h6>
+  </div>
+  <div class="card-body">
+    <p class="text-muted small mb-3">
+      Descarga un informe global con todos los objetivos, escaneos y resumen de vulnerabilidades.
+    </p>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-4 text-center">
+        <div class="fs-2 fw-bold text-accent">{{ targets | length }}</div>
+        <div class="small text-muted">Objetivos</div>
+      </div>
+      <div class="col-sm-4 text-center">
+        <div class="fs-2 fw-bold text-accent">{{ scans | length }}</div>
+        <div class="small text-muted">Escaneos</div>
+      </div>
+      <div class="col-sm-4 text-center">
+        <div class="fs-2 fw-bold text-danger">{{ vuln_summary.get('CRITICAL', 0) + vuln_summary.get('HIGH', 0) }}</div>
+        <div class="small text-muted">Críticas + Altas</div>
+      </div>
+    </div>
+    <a href="{{ url_for('report_preview', action='download') }}" class="btn btn-danger">
+      <i class="bi bi-download me-1"></i> Descargar Informe Completo
+    </a>
+  </div>
+</div>
+
+<!-- Per-scan reports -->
+{% set done_scans = scans | selectattr('status', 'equalto', 'done') | list %}
+{% if done_scans %}
+<div class="card border-0">
+  <div class="card-header border-bottom border-secondary bg-transparent">
+    <h6 class="mb-0">Informes por Escaneo</h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>#</th><th>Objetivo</th><th>Fecha</th><th>Vulns</th><th>Acción</th></tr></thead>
+        <tbody>
+          {% for s in done_scans %}
+          <tr>
+            <td class="text-muted">{{ s['id'] }}</td>
+            <td>
+              {{ s.get('label') or s['host'] }}
+              <br><small class="font-monospace text-muted">{{ s['host'] }}</small>
+            </td>
+            <td class="text-muted small">{{ s['started_at'][:10] }}</td>
+            <td>
+              {% if s.get('vuln_count', 0) > 0 %}
+                <span class="text-warning">{{ s['vuln_count'] }}</span>
+              {% else %}0{% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('download_scan_pdf', scan_id=s['id']) }}" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

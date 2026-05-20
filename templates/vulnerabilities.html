@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Vulnerabilidades{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Vulnerabilidades</h1>
+</div>
+
+<!-- Summary badges -->
+<div class="d-flex gap-3 mb-4 flex-wrap">
+  <a href="{{ url_for('vulnerabilities') }}" class="btn btn-sm {% if not severity_filter %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+    Todas ({{ (vuln_summary.values() | sum) }})
+  </a>
+  <a href="{{ url_for('vulnerabilities', severity='CRITICAL') }}" class="btn btn-sm {% if severity_filter == 'CRITICAL' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+    Crítica ({{ vuln_summary.get('CRITICAL', 0) }})
+  </a>
+  <a href="{{ url_for('vulnerabilities', severity='HIGH') }}" class="btn btn-sm {% if severity_filter == 'HIGH' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+    Alta ({{ vuln_summary.get('HIGH', 0) }})
+  </a>
+  <a href="{{ url_for('vulnerabilities', severity='MEDIUM') }}" class="btn btn-sm {% if severity_filter == 'MEDIUM' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+    Media ({{ vuln_summary.get('MEDIUM', 0) }})
+  </a>
+  <a href="{{ url_for('vulnerabilities', severity='LOW') }}" class="btn btn-sm {% if severity_filter == 'LOW' %}btn-success{% else %}btn-outline-success{% endif %}">
+    Baja ({{ vuln_summary.get('LOW', 0) }})
+  </a>
+</div>
+
+<!-- Scan filter -->
+{% if done_scans %}
+<div class="mb-3">
+  <form class="d-flex gap-2 align-items-center" method="get">
+    {% if severity_filter %}<input type="hidden" name="severity" value="{{ severity_filter }}">{% endif %}
+    <select name="scan_id" class="form-select form-select-sm" style="max-width:300px" onchange="this.form.submit()">
+      <option value="">— Todos los escaneos —</option>
+      {% for s in done_scans %}
+      <option value="{{ s['id'] }}" {% if scan_filter == s['id'] %}selected{% endif %}>
+        #{{ s['id'] }} — {{ s.get('label') or s['host'] }} ({{ s['started_at'][:10] }})
+      </option>
+      {% endfor %}
+    </select>
+    {% if scan_filter %}
+    <a href="{{ url_for('vulnerabilities', severity=severity_filter or '') }}" class="btn btn-sm btn-outline-secondary">Limpiar filtro</a>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+
+<!-- Vulnerabilities list -->
+<div class="card border-0">
+  <div class="card-body p-0">
+    {% if vulns %}
+      {% for v in vulns %}
+      {% set expl = vuln_explain(v.get('description', '')) %}
+      <div class="vuln-card p-3 border-bottom border-secondary">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <div>
+            <a href="{{ v.get('url', '#') }}" target="_blank" class="text-accent fw-bold font-monospace">{{ v['cve_id'] }}</a>
+            <span class="ms-2 text-muted small">CVSS {{ "%.1f"|format(v.get('cvss_score', 0)) }}</span>
+            <span class="ms-2 text-muted small">| {{ v['host'] }}</span>
+            <span class="ms-2 text-muted small">| <a href="{{ url_for('scan_detail', scan_id=v['scan_id']) }}" class="text-muted">Escaneo #{{ v['scan_id'] }}</a></span>
+          </div>
+          <span class="badge
+            {% if v['severity'] == 'CRITICAL' %}bg-danger
+            {% elif v['severity'] == 'HIGH' %}bg-warning text-dark
+            {% elif v['severity'] == 'MEDIUM' %}bg-warning text-dark
+            {% else %}bg-success{% endif %}">
+            {{ v['severity'] }}
+          </span>
+        </div>
+        {% if expl.get('title') and expl.get('matched') %}
+          <p class="mb-1 small text-accent-soft">{{ expl['title'] }}</p>
+        {% endif %}
+        {% if v.get('description') %}
+          <p class="small text-muted mb-1">{{ v['description'][:300] }}</p>
+        {% endif %}
+        {% if expl.get('action') %}
+          <p class="small text-success mb-0"><b>Recomendación:</b> {{ expl['action'] }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="p-5 text-center text-muted">
+        <i class="bi bi-shield-check fs-1 d-block mb-3"></i>
+        No se encontraron vulnerabilidades
+        {% if severity_filter %} con severidad <b>{{ severity_filter }}</b>{% endif %}.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

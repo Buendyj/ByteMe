@@ -1,0 +1,199 @@
+/* ByteMe — Dark theme with cyan (#00d4ff) and purple (#8b5cf6) */
+
+:root {
+  --bs-body-bg: #0d1117;
+  --bs-body-color: #c9d1d9;
+  --color-accent: #00d4ff;
+  --color-purple: #8b5cf6;
+  --color-card-bg: #161b22;
+  --color-sidebar-bg: #0d1117;
+  --color-border: #30363d;
+}
+
+body {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────────────────── */
+
+#sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background-color: var(--color-sidebar-bg);
+  border-right: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  color: var(--color-accent) !important;
+  letter-spacing: -.5px;
+}
+
+.sidebar-divider {
+  border-color: var(--color-border);
+  opacity: 1;
+}
+
+#sidebar .nav-link {
+  color: #8b949e;
+  border-radius: 6px;
+  padding: .45rem .75rem;
+  font-size: .875rem;
+  transition: background .15s, color .15s;
+}
+
+#sidebar .nav-link:hover {
+  color: var(--color-accent);
+  background: rgba(0, 212, 255, .08);
+}
+
+#sidebar .nav-link.active {
+  color: var(--color-accent);
+  background: rgba(0, 212, 255, .12);
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+
+.card {
+  background-color: var(--color-card-bg);
+  border-color: var(--color-border) !important;
+  border-radius: 10px;
+}
+
+.card-header {
+  background-color: transparent;
+}
+
+.card-stat {
+  background-color: var(--color-card-bg);
+  border-radius: 10px;
+}
+
+.stat-icon {
+  font-size: 1.75rem;
+  opacity: .7;
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────────── */
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-striped-bg: rgba(255,255,255,.02);
+  --bs-table-hover-bg: rgba(0, 212, 255, .05);
+  --bs-table-color: var(--bs-body-color);
+  --bs-table-border-color: var(--color-border);
+  font-size: .875rem;
+}
+
+.table thead th {
+  color: #8b949e;
+  font-weight: 600;
+  font-size: .75rem;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  border-bottom-color: var(--color-border);
+}
+
+/* ── Accent utilities ─────────────────────────────────────────────────────── */
+
+.text-accent {
+  color: var(--color-accent) !important;
+}
+
+.text-accent-soft {
+  color: rgba(0, 212, 255, .75) !important;
+}
+
+.text-purple {
+  color: var(--color-purple) !important;
+}
+
+.btn-accent {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #0d1117;
+  font-weight: 600;
+}
+
+.btn-accent:hover {
+  background-color: #00bde6;
+  border-color: #00bde6;
+  color: #0d1117;
+}
+
+.btn-outline-accent {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.btn-outline-accent:hover {
+  background-color: rgba(0, 212, 255, .12);
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.bg-accent {
+  background-color: var(--color-accent) !important;
+  color: #0d1117 !important;
+}
+
+/* ── Vuln cards ───────────────────────────────────────────────────────────── */
+
+.vuln-card {
+  transition: background .15s;
+}
+
+.vuln-card:hover {
+  background: rgba(0, 212, 255, .03);
+}
+
+.vuln-card:last-child {
+  border-bottom: none !important;
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────────── */
+
+.form-control,
+.form-select {
+  background-color: #0d1117;
+  border-color: var(--color-border);
+  color: var(--bs-body-color);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: #0d1117;
+  border-color: var(--color-accent);
+  color: var(--bs-body-color);
+  box-shadow: 0 0 0 .2rem rgba(0, 212, 255, .2);
+}
+
+.form-label {
+  color: #8b949e;
+}
+
+/* ── Badges ───────────────────────────────────────────────────────────────── */
+
+.badge {
+  font-size: .7rem;
+  letter-spacing: .03em;
+}
+
+/* ── Alerts ───────────────────────────────────────────────────────────────── */
+
+.alert {
+  border-radius: 8px;
+  font-size: .875rem;
+}
+
+/* ── Scrollbar ────────────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--color-sidebar-bg); }
+::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #444d56; }

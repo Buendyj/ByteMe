@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Dashboard</h1>
+  <span class="text-muted small">Resumen de seguridad</span>
+</div>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card card-stat border-0">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <p class="text-muted small mb-1">Vulnerabilidades Críticas</p>
+            <h3 class="fw-bold text-danger mb-0">{{ vuln_summary.get('CRITICAL', 0) }}</h3>
+          </div>
+          <span class="stat-icon text-danger"><i class="bi bi-exclamation-octagon-fill"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card card-stat border-0">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <p class="text-muted small mb-1">Vulnerabilidades Altas</p>
+            <h3 class="fw-bold text-warning mb-0">{{ vuln_summary.get('HIGH', 0) }}</h3>
+          </div>
+          <span class="stat-icon text-warning"><i class="bi bi-exclamation-triangle-fill"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card card-stat border-0">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <p class="text-muted small mb-1">Escaneos Recientes</p>
+            <h3 class="fw-bold text-accent mb-0">{{ scans | length }}</h3>
+          </div>
+          <span class="stat-icon text-accent"><i class="bi bi-radar"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card card-stat border-0">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <p class="text-muted small mb-1">Escaneo Auto</p>
+            {% if scheduler_status.enabled %}
+              <h3 class="fw-bold text-success mb-0">Activo</h3>
+              <small class="text-muted">Cada {{ scheduler_status.interval_hours }}h</small>
+            {% else %}
+              <h3 class="fw-bold text-muted mb-0">Inactivo</h3>
+            {% endif %}
+          </div>
+          <span class="stat-icon text-success"><i class="bi bi-clock-history"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-5">
+    <div class="card border-0 h-100">
+      <div class="card-header border-bottom border-secondary bg-transparent">
+        <h6 class="mb-0">Distribución de Vulnerabilidades</h6>
+      </div>
+      <div class="card-body d-flex justify-content-center align-items-center">
+        <canvas id="vulnChart" style="max-height:220px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card border-0 h-100">
+      <div class="card-header border-bottom border-secondary bg-transparent">
+        <h6 class="mb-0">Puertos Abiertos por Objetivo</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="portsChart" style="max-height:220px"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alerts + Scheduler -->
+<div class="row g-3 mb-4">
+  {% if alerts %}
+  <div class="col-lg-8">
+    <div class="card border-0">
+      <div class="card-header border-bottom border-secondary bg-transparent">
+        <h6 class="mb-0 text-danger"><i class="bi bi-exclamation-octagon me-1"></i> Alertas Críticas</h6>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>CVE</th><th>Objetivo</th><th>CVSS</th><th>Severidad</th></tr></thead>
+            <tbody>
+              {% for a in alerts %}
+              <tr>
+                <td><a href="{{ a.get('url', '#') }}" target="_blank" class="text-accent">{{ a['cve_id'] }}</a></td>
+                <td>{{ a['host'] }}</td>
+                <td>{{ "%.1f"|format(a['cvss_score']) }}</td>
+                <td><span class="badge bg-danger">{{ a['severity'] }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-{{ '4' if alerts else '12' }}">
+    <div class="card border-0">
+      <div class="card-header border-bottom border-secondary bg-transparent">
+        <h6 class="mb-0"><i class="bi bi-clock me-1"></i> Escaneo Automático</h6>
+      </div>
+      <div class="card-body">
+        {% if scheduler_status.enabled %}
+          <p class="text-success mb-1"><i class="bi bi-check-circle-fill me-1"></i> Habilitado</p>
+          <p class="text-muted small mb-2">Intervalo: {{ scheduler_status.interval_hours }}h</p>
+          {% if scheduler_status.next_run %}
+            <p class="text-muted small mb-3">Próximo: {{ scheduler_status.next_run[:19] }}</p>
+          {% endif %}
+          <form action="{{ url_for('scheduler_toggle') }}" method="post">
+            <input type="hidden" name="action" value="disable">
+            <button class="btn btn-sm btn-outline-danger w-100">Deshabilitar</button>
+          </form>
+        {% else %}
+          <p class="text-muted mb-2"><i class="bi bi-x-circle me-1"></i> Deshabilitado</p>
+          <form action="{{ url_for('scheduler_toggle') }}" method="post">
+            <input type="hidden" name="action" value="enable">
+            <div class="mb-2">
+              <label class="form-label small">Intervalo (horas)</label>
+              <input type="number" name="hours" class="form-control form-control-sm" value="24" min="1" max="168">
+            </div>
+            <button class="btn btn-sm btn-accent w-100">Habilitar</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent scans -->
+<div class="card border-0">
+  <div class="card-header border-bottom border-secondary bg-transparent d-flex justify-content-between align-items-center">
+    <h6 class="mb-0">Escaneos Recientes</h6>
+    <a href="{{ url_for('scans') }}" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>#</th><th>Objetivo</th><th>Inicio</th><th>Estado</th><th>Puertos</th><th>Vulns</th><th></th></tr></thead>
+        <tbody>
+          {% for s in scans %}
+          <tr>
+            <td class="text-muted">{{ s['id'] }}</td>
+            <td>{{ s.get('label') or s['host'] }}</td>
+            <td class="text-muted small">{{ s['started_at'][:19].replace('T', ' ') }}</td>
+            <td>
+              {% if s['status'] == 'done' %}
+                <span class="badge bg-success">Completado</span>
+              {% elif s['status'] == 'running' %}
+                <span class="badge bg-info">En curso</span>
+              {% else %}
+                <span class="badge bg-danger">Error</span>
+              {% endif %}
+            </td>
+            <td>{{ s.get('port_count', 0) }}</td>
+            <td>{{ s.get('vuln_count', 0) }}</td>
+            <td><a href="{{ url_for('scan_detail', scan_id=s['id']) }}" class="btn btn-sm btn-outline-secondary">Ver</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No hay escaneos aún.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const vulnData = {
+  labels: ['Crítica', 'Alta', 'Media', 'Baja'],
+  datasets: [{
+    data: [
+      {{ vuln_summary.get('CRITICAL', 0) }},
+      {{ vuln_summary.get('HIGH', 0) }},
+      {{ vuln_summary.get('MEDIUM', 0) }},
+      {{ vuln_summary.get('LOW', 0) }}
+    ],
+    backgroundColor: ['#dc3545','#fd7e14','#ffc107','#28a745'],
+    borderWidth: 0,
+  }]
+};
+
+new Chart(document.getElementById('vulnChart'), {
+  type: 'doughnut',
+  data: vulnData,
+  options: {
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { color: '#adb5bd', boxWidth: 12 } } }
+  }
+});
+
+const portsLabels = {{ ports_by_target.keys() | list | tojson }};
+const portsValues = {{ ports_by_target.values() | list | tojson }};
+
+new Chart(document.getElementById('portsChart'), {
+  type: 'bar',
+  data: {
+    labels: portsLabels,
+    datasets: [{
+      label: 'Puertos abiertos',
+      data: portsValues,
+      backgroundColor: '#00d4ff55',
+      borderColor: '#00d4ff',
+      borderWidth: 1,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#adb5bd' }, grid: { color: '#2d3748' } },
+      y: { ticks: { color: '#adb5bd' }, grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

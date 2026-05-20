@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Escaneos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Historial de Escaneos</h1>
+</div>
+
+<div class="card border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Objetivo</th>
+            <th>Inicio</th>
+            <th>Fin</th>
+            <th>Estado</th>
+            <th>Puertos</th>
+            <th>Vulns</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in scans %}
+          <tr>
+            <td class="text-muted">{{ s['id'] }}</td>
+            <td>
+              <span class="font-monospace">{{ s['host'] }}</span>
+              {% if s.get('label') %}
+                <br><small class="text-muted">{{ s['label'] }}</small>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ s['started_at'][:19].replace('T', ' ') }}</td>
+            <td class="text-muted small">{{ s['finished_at'][:19].replace('T', ' ') if s['finished_at'] else '—' }}</td>
+            <td>
+              {% if s['status'] == 'done' %}
+                <span class="badge bg-success">Completado</span>
+              {% elif s['status'] == 'running' %}
+                <span class="badge bg-info">En curso</span>
+              {% else %}
+                <span class="badge bg-danger" title="{{ s.get('error_msg', '') }}">Error</span>
+              {% endif %}
+            </td>
+            <td>{{ s.get('port_count', 0) }}</td>
+            <td>
+              {% if s.get('vuln_count', 0) > 0 %}
+                <span class="text-warning fw-bold">{{ s['vuln_count'] }}</span>
+              {% else %}
+                0
+              {% endif %}
+            </td>
+            <td class="d-flex gap-1">
+              <a href="{{ url_for('scan_detail', scan_id=s['id']) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-eye"></i>
+              </a>
+              {% if s['status'] == 'done' %}
+              <a href="{{ url_for('download_scan_pdf', scan_id=s['id']) }}" class="btn btn-sm btn-outline-danger" title="Descargar PDF">
+                <i class="bi bi-file-earmark-pdf"></i>
+              </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">
+              No hay escaneos. Inicia uno desde la página de <a href="{{ url_for('targets') }}">Objetivos</a>.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

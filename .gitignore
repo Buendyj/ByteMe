@@ -1,0 +1,37 @@
+# ── Base de datos (puede contener IPs y datos de escaneos reales) ─────────────
+byteme.db
+*.db
+
+# ── Informes PDF generados (pueden contener datos sensibles) ─────────────────
+reports/
+
+# ── Configuración de Claude Code ──────────────────────────────────────────────
+.claude/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# ── Variables de entorno ──────────────────────────────────────────────────────
+.env
+.env.*
+
+# ── Entorno virtual ───────────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+
+# ── Sistema operativo ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── IDEs ──────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Escaneo #{{ scan['id'] }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <a href="{{ url_for('scans') }}" class="btn btn-sm btn-outline-secondary me-2">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="h3 d-inline">Escaneo #{{ scan['id'] }}</h1>
+    <span class="text-muted ms-2 fs-6">{{ scan.get('label') or scan['host'] }}</span>
+  </div>
+  {% if scan['status'] == 'done' %}
+  <a href="{{ url_for('download_scan_pdf', scan_id=scan['id']) }}" class="btn btn-danger">
+    <i class="bi bi-file-earmark-pdf me-1"></i> Descargar PDF
+  </a>
+  {% endif %}
+</div>
+
+<!-- Scan summary -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card border-0">
+      <div class="card-header border-bottom border-secondary bg-transparent"><h6 class="mb-0">Resumen</h6></div>
+      <div class="card-body">
+        <table class="table table-sm mb-0">
+          <tr><th class="text-muted fw-normal" style="width:40%">Objetivo</th><td class="font-monospace">{{ scan['host'] }}</td></tr>
+          {% if scan.get('label') %}<tr><th class="text-muted fw-normal">Etiqueta</th><td>{{ scan['label'] }}</td></tr>{% endif %}
+          <tr><th class="text-muted fw-normal">Inicio</th><td>{{ scan['started_at'][:19].replace('T', ' ') }}</td></tr>
+          <tr><th class="text-muted fw-normal">Fin</th><td>{{ scan['finished_at'][:19].replace('T', ' ') if scan['finished_at'] else '—' }}</td></tr>
+          <tr><th class="text-muted fw-normal">Estado</th>
+            <td>
+              {% if scan['status'] == 'done' %}<span class="badge bg-success">Completado</span>
+              {% elif scan['status'] == 'running' %}<span class="badge bg-info">En curso</span>
+              {% else %}<span class="badge bg-danger">Error</span>{% endif %}
+            </td>
+          </tr>
+          <tr><th class="text-muted fw-normal">Puertos abiertos</th><td>{{ ports | selectattr('state', 'equalto', 'open') | list | length }}</td></tr>
+          <tr><th class="text-muted fw-normal">Vulnerabilidades</th><td>{{ vulns | length }}</td></tr>
+        </table>
+        {% if scan.get('error_msg') %}
+          <div class="alert alert-danger mt-3 mb-0 small">{{ scan['error_msg'] }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Vuln severity mini-summary -->
+  {% if vulns %}
+  <div class="col-md-6">
+    <div class="card border-0 h-100">
+      <div class="card-header border-bottom border-secondary bg-transparent"><h6 class="mb-0">Severidad</h6></div>
+      <div class="card-body d-flex align-items-center justify-content-around text-center">
+        {% set critical = vulns | selectattr('severity', 'equalto', 'CRITICAL') | list | length %}
+        {% set high = vulns | selectattr('severity', 'equalto', 'HIGH') | list | length %}
+        {% set medium = vulns | selectattr('severity', 'equalto', 'MEDIUM') | list | length %}
+        {% set low = vulns | selectattr('severity', 'equalto', 'LOW') | list | length %}
+        <div><div class="fs-2 fw-bold text-danger">{{ critical }}</div><div class="small text-muted">Crítica</div></div>
+        <div><div class="fs-2 fw-bold text-warning">{{ high }}</div><div class="small text-muted">Alta</div></div>
+        <div><div class="fs-2 fw-bold" style="color:#ffc107">{{ medium }}</div><div class="small text-muted">Media</div></div>
+        <div><div class="fs-2 fw-bold text-success">{{ low }}</div><div class="small text-muted">Baja</div></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Ports -->
+<div class="card border-0 mb-4">
+  <div class="card-header border-bottom border-secondary bg-transparent">
+    <h6 class="mb-0"><i class="bi bi-hdd-network me-1"></i> Puertos Detectados</h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>Puerto</th><th>Proto</th><th>Estado</th><th>Servicio</th><th>Producto</th><th>Versión</th></tr></thead>
+        <tbody>
+          {% for p in ports %}
+          <tr>
+            <td class="font-monospace fw-bold">{{ p['port'] }}</td>
+            <td class="text-muted">{{ p['protocol'] }}</td>
+            <td>
+              {% if p['state'] == 'open' %}
+                <span class="badge bg-success">open</span>
+              {% elif p['state'] == 'filtered' %}
+                <span class="badge bg-warning text-dark">filtered</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ p['state'] }}</span>
+              {% endif %}
+            </td>
+            <td>{{ p.get('service') or '—' }}</td>
+            <td>{{ p.get('product') or '—' }}</td>
+            <td class="text-muted small">{{ p.get('version') or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-3">No se detectaron puertos.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Vulnerabilities -->
+<div class="card border-0">
+  <div class="card-header border-bottom border-secondary bg-transparent">
+    <h6 class="mb-0"><i class="bi bi-shield-exclamation me-1"></i> Vulnerabilidades ({{ vulns | length }})</h6>
+  </div>
+  <div class="card-body p-0">
+    {% if vulns %}
+      {% for v in vulns %}
+      {% set expl = vuln_explain(v.get('description', '')) %}
+      <div class="vuln-card p-3 border-bottom border-secondary">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <div>
+            <a href="{{ v.get('url', '#') }}" target="_blank" class="text-accent fw-bold font-monospace">{{ v['cve_id'] }}</a>
+            <span class="ms-2 text-muted small">CVSS {{ "%.1f"|format(v.get('cvss_score', 0)) }} ({{ v.get('cvss_version', '') }})</span>
+          </div>
+          <span class="badge
+            {% if v['severity'] == 'CRITICAL' %}bg-danger
+            {% elif v['severity'] == 'HIGH' %}bg-warning text-dark
+            {% elif v['severity'] == 'MEDIUM' %}bg-warning text-dark
+            {% else %}bg-success{% endif %}">
+            {{ v['severity'] }}
+          </span>
+        </div>
+        {% if expl.get('title') and expl.get('matched') %}
+          <p class="mb-1 small text-accent-soft">{{ expl['title'] }}</p>
+        {% endif %}
+        {% if v.get('description') %}
+          <p class="small text-muted mb-1">{{ v['description'][:300] }}</p>
+        {% endif %}
+        {% if expl.get('impact') %}
+          <p class="small mb-1"><b>Impacto:</b> {{ expl['impact'] }}</p>
+        {% endif %}
+        {% if expl.get('action') %}
+          <p class="small text-success mb-0"><b>Recomendación:</b> {{ expl['action'] }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="p-4 text-center text-muted">No se detectaron vulnerabilidades en este escaneo.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
